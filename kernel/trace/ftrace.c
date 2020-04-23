@@ -5112,6 +5112,7 @@ int unregister_ftrace_direct(unsigned long ip, unsigned long addr)
 	WARN_ON(ret);
 
 	remove_hash_entry(direct_functions, entry);
+	kfree(entry);
 
  out_unlock:
 	mutex_unlock(&direct_mutex);
