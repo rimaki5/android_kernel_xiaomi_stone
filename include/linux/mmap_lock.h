@@ -3,6 +3,10 @@
 
 #include <linux/rwsem.h>
 #include <linux/mm_types.h>
+#include <linux/mmdebug.h>
+
+#define MMAP_LOCK_INITIALIZER(name) \
+	.mmap_lock = __RWSEM_INITIALIZER((name).mmap_lock),
 
 static inline void mmap_init_lock(struct mm_struct *mm)
 {
