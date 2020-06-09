@@ -412,7 +412,6 @@ int arch_setup_additional_pages(struct linux_binprm *bprm,
 				       mm,
 				       bprm,
 				       uses_interp);
-
 	mmap_write_unlock(mm);
 
 	return ret;
