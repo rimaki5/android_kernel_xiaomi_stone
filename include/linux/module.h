@@ -24,6 +24,7 @@
 #include <linux/srcu.h>
 #include <linux/cfi.h>
 #include <linux/android_kabi.h>
+#include <linux/static_call_types.h>
 
 #include <linux/percpu.h>
 #include <asm/module.h>
@@ -336,6 +337,11 @@ struct mod_kallsyms {
 	char *strtab;
 	char *typetab;
 };
+
+#ifdef CONFIG_HAVE_STATIC_CALL_INLINE
+	int num_static_call_sites;
+	struct static_call_site *static_call_sites;
+#endif
 
 #ifdef CONFIG_LIVEPATCH
 struct klp_modinfo {
