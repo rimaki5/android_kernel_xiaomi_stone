@@ -1220,6 +1220,11 @@ int bpf_prog_array_copy(struct bpf_prog_array *old_array,
 
 struct bpf_run_ctx {};
 
+struct bpf_cg_run_ctx {
+	struct bpf_run_ctx run_ctx;
+	const struct bpf_prog_array_item *prog_item;
+};
+
 struct bpf_trace_run_ctx {
 	struct bpf_run_ctx run_ctx;
 	u64 bpf_cookie;
@@ -1253,21 +1258,23 @@ static inline void bpf_reset_run_ctx(struct bpf_run_ctx *old_ctx)
 		struct bpf_prog_array_item *_item;			\
 		struct bpf_prog *_prog;					\
 		struct bpf_prog_array *_array;				\
+		struct bpf_run_ctx *old_run_ctx;			\
+		struct bpf_cg_run_ctx run_ctx;				\
 		u32 _ret = 1;						\
 		u32 func_ret;						\
 		migrate_disable();					\
 		rcu_read_lock();					\
 		_array = rcu_dereference(array);			\
 		_item = &_array->items[0];				\
+		old_run_ctx = bpf_set_run_ctx(&run_ctx.run_ctx);	\
 		while ((_prog = READ_ONCE(_item->prog))) {		\
-			if (unlikely(bpf_cgroup_storage_set(_item->cgroup_storage)))	\
-				break;					\
+			run_ctx.prog_item = _item;			\
 			func_ret = func(_prog, ctx);			\
 			_ret &= (func_ret & 1);				\
 			*(ret_flags) |= (func_ret >> 1);			\
-			bpf_cgroup_storage_unset();			\
 			_item++;					\
 		}							\
+		bpf_reset_run_ctx(old_run_ctx);				\
 		rcu_read_unlock();					\
 		migrate_enable();					\
 		_ret;							\
@@ -1321,10 +1328,12 @@ _out:								\
 				_ret &= func(_prog, ctx);	\
 				bpf_reset_run_ctx(_old_run_ctx);	\
 			} else {				\
-				if (unlikely(bpf_cgroup_storage_set(_item->cgroup_storage)))	\
-					break;			\
+				struct bpf_cg_run_ctx _run_ctx;	\
+				struct bpf_run_ctx *_old_run_ctx;\
+				_run_ctx.prog_item = _item;	\
+				_old_run_ctx = bpf_set_run_ctx(&_run_ctx.run_ctx);\
 				_ret &= func(_prog, ctx);	\
-				bpf_cgroup_storage_unset();	\
+				bpf_reset_run_ctx(_old_run_ctx);\
 			}				\
 			_item++;			\
 		}					\
