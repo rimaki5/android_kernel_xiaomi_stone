@@ -554,4 +554,6 @@ static inline enum bpf_prog_type resolve_prog_type(const struct bpf_prog *prog)
 		prog->aux->dst_prog->type : prog->type;
 }
 
+void bpf_free_kfunc_btf_tab(struct bpf_kfunc_btf_tab *tab);
+
 #endif /* _LINUX_BPF_VERIFIER_H */
