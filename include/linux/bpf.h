@@ -7,6 +7,7 @@
 #include <uapi/linux/bpf.h>
 #include <uapi/linux/filter.h>
 #include <linux/stddef.h>
+#include <linux/rcupdate_trace.h>
 
 #include <linux/workqueue.h>
 #include <linux/file.h>
@@ -1186,6 +1187,7 @@ struct bpf_prog_array {
 
 struct bpf_prog_array *bpf_prog_array_alloc(u32 prog_cnt, gfp_t flags);
 void bpf_prog_array_free(struct bpf_prog_array *progs);
+void bpf_prog_array_free_sleepable(struct bpf_prog_array *progs);
 int bpf_prog_array_length(struct bpf_prog_array *progs);
 bool bpf_prog_array_is_empty(struct bpf_prog_array *array);
 int bpf_prog_array_copy_to_user(struct bpf_prog_array *progs,
@@ -1259,6 +1261,33 @@ static inline void bpf_reset_run_ctx(struct bpf_run_ctx *old_ctx)
 		migrate_enable();					\
 		_ret;							\
 	 })
+
+#define BPF_PROG_RUN_ARRAY_SLEEPABLE(array, ctx, func)		\
+	({							\
+		struct bpf_prog_array_item *_item;		\
+		struct bpf_prog *_prog;				\
+		struct bpf_prog_array *_array;			\
+		u32 _ret = 1;					\
+		might_fault();					\
+		rcu_read_lock_trace();				\
+		migrate_disable();				\
+		_array = rcu_dereference_check(array, rcu_read_lock_trace_held()); \
+		if (unlikely(!_array))				\
+			goto _out;				\
+		_item = &_array->items[0];			\
+		while ((_prog = READ_ONCE(_item->prog))) {	\
+			if (!_prog->aux->sleepable)		\
+				rcu_read_lock();		\
+			_ret &= func(_prog, ctx);		\
+			_item++;				\
+			if (!_prog->aux->sleepable)		\
+				rcu_read_unlock();		\
+		}						\
+_out:								\
+		migrate_enable();				\
+		rcu_read_unlock_trace();			\
+		_ret;						\
+	})
 
 #define __BPF_PROG_RUN_ARRAY(array, ctx, func, check_non_null, set_cg_storage) \
 	({						\
