@@ -22,6 +22,18 @@ static u32 optional_ops[] = {
 	offsetof(struct tcp_congestion_ops, cong_control),
 };
 
+static u32 optional_ops[] = {
+	offsetof(struct tcp_congestion_ops, init),
+	offsetof(struct tcp_congestion_ops, release),
+	offsetof(struct tcp_congestion_ops, set_state),
+	offsetof(struct tcp_congestion_ops, cwnd_event),
+	offsetof(struct tcp_congestion_ops, in_ack_event),
+	offsetof(struct tcp_congestion_ops, pkts_acked),
+	offsetof(struct tcp_congestion_ops, min_tso_segs),
+	offsetof(struct tcp_congestion_ops, sndbuf_expand),
+	offsetof(struct tcp_congestion_ops, cong_control),
+};
+
 static u32 unsupported_ops[] = {
 	offsetof(struct tcp_congestion_ops, get_info),
 };
@@ -45,6 +57,18 @@ static int bpf_tcp_ca_init(struct btf *btf)
 	tcp_sock_type = btf_type_by_id(btf, tcp_sock_id);
 
 	return 0;
+}
+
+static bool is_optional(u32 member_offset)
+{
+	unsigned int i;
+
+	for (i = 0; i < ARRAY_SIZE(optional_ops); i++) {
+		if (member_offset == optional_ops[i])
+			return true;
+	}
+
+	return false;
 }
 
 static bool is_optional(u32 member_offset)
@@ -242,6 +266,7 @@ static int bpf_tcp_ca_init_member(const struct btf_type *t,
 }
 
 static int bpf_tcp_ca_check_member(const struct btf_type *t,
+	int prog_fd;
 				   const struct btf_member *member)
 {
 	if (is_unsupported(__btf_member_bit_offset(t, member) / 8))
@@ -263,6 +288,14 @@ static void bpf_tcp_ca_unreg(void *kdata)
 extern struct bpf_struct_ops bpf_tcp_congestion_ops;
 
 struct bpf_struct_ops bpf_tcp_congestion_ops = {
+	if (!btf_type_resolve_func_ptr(btf_vmlinux, member->type, NULL))
+		return 0;
+
+	/* Ensure bpf_prog is provided for compulsory func ptr */
+	prog_fd = (int)(*(unsigned long *)(udata + moff));
+	if (!prog_fd && !is_optional(moff) && !is_unsupported(moff))
+		return -EINVAL;
+
 	.verifier_ops = &bpf_tcp_ca_verifier_ops,
 	.reg = bpf_tcp_ca_reg,
 	.unreg = bpf_tcp_ca_unreg,
