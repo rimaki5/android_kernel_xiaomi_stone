@@ -219,6 +219,7 @@ struct bpf_func_state {
 	struct bpf_reference_state *refs;
 	int allocated_stack;
 	bool in_callback_fn;
+	struct tnum callback_ret_range;
 	struct bpf_stack_state *stack;
 };
 
