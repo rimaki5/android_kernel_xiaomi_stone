@@ -362,6 +362,7 @@ void bpf_mem_alloc_destroy(struct bpf_mem_alloc *ma)
 	if (ma->cache) {
 		for_each_possible_cpu(cpu) {
 			c = per_cpu_ptr(ma->cache, cpu);
+			irq_work_sync(&c->refill_work);
 			drain_mem_cache(c);
 		}
 		/* kmem_cache and memcg are the same across cpus */
@@ -376,6 +377,7 @@ void bpf_mem_alloc_destroy(struct bpf_mem_alloc *ma)
 			cc = per_cpu_ptr(ma->caches, cpu);
 			for (i = 0; i < NUM_CACHES; i++) {
 				c = &cc->cache[i];
+				irq_work_sync(&c->refill_work);
 				drain_mem_cache(c);
 			}
 		}
