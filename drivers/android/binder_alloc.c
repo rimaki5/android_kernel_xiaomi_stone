@@ -1143,21 +1143,28 @@ enum lru_status binder_alloc_free_page(struct list_head *item,
 	struct vm_area_struct *vma;
 	struct page *page_to_free;
 	unsigned long page_addr;
+	bool mm_locked = false;
 	size_t index;
 
 	if (!mmget_not_zero(mm))
 		goto err_mmget;
-	if (!mmap_read_trylock(mm))
-		goto err_down_read_mmap_sem_failed;
+
+	index = page - alloc->pages;
+	page_addr = alloc->buffer + index * PAGE_SIZE;
+
+	vma = lock_vma_under_rcu(mm, page_addr);
+	if (!vma) {
+		if (!mmap_read_trylock(mm))
+			goto err_down_read_mmap_sem_failed;
+		mm_locked = true;
+		vma = vma_lookup(mm, page_addr);
+	}
+
 	if (!spin_trylock(&alloc->lock))
 		goto err_get_alloc_lock_failed;
 	if (!page->page_ptr)
 		goto err_page_already_freed;
 
-	index = page - alloc->pages;
-	page_addr = alloc->buffer + index * PAGE_SIZE;
-
-	vma = find_vma(mm, page_addr);
 	if (vma && vma != binder_alloc_get_vma(alloc))
 		goto err_invalid_vma;
 
@@ -1175,11 +1182,14 @@ enum lru_status binder_alloc_free_page(struct list_head *item,
 	if (vma) {
 		trace_binder_unmap_user_start(alloc, index);
 
-		zap_page_range(vma, page_addr, PAGE_SIZE);
+		zap_page_range_single(vma, page_addr, PAGE_SIZE, NULL);
 
 		trace_binder_unmap_user_end(alloc, index);
 	}
-	mmap_read_unlock(mm);
+	if (mm_locked)
+		mmap_read_unlock(mm);
+	else
+		vma_end_read(vma);
 	mmput_async(mm);
 	__free_page(page_to_free);
 
@@ -1190,7 +1200,10 @@ err_invalid_vma:
 err_page_already_freed:
 	spin_unlock(&alloc->lock);
 err_get_alloc_lock_failed:
-	mmap_read_unlock(mm);
+	if (mm_locked)
+		mmap_read_unlock(mm);
+	else
+		vma_end_read(vma);
 err_down_read_mmap_sem_failed:
 	mmput_async(mm);
 err_mmget:
