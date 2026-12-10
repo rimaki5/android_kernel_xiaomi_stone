@@ -11255,7 +11255,7 @@ static inline int find_energy_aware_new_ilb(void)
 		goto out;
 
 	cpumask_and(&idle_cpus, nohz.idle_cpus_mask,
-			housekeeping_cpumask(HK_FLAG_MISC));
+			housekeeping_cpumask(HK_TYPE_MISC));
 #ifdef CONFIG_SCHED_WALT
 	cpumask_andnot(&idle_cpus, &idle_cpus, cpu_isolated_mask);
 #endif
@@ -11273,7 +11273,6 @@ static inline int find_energy_aware_new_ilb(void)
 	 * on, preferring other CPUs to do NO_HZ balancing.
 	 */
 	cpumask_andnot(&idle_cpus, &idle_cpus, &cpu_wclaimed_mask);
-
 	sg = sd->groups;
 	do {
 		int i;
@@ -11325,7 +11324,7 @@ out:
  * - When one of the busy CPUs notice that there may be an idle rebalancing
  *   needed, they will kick the idle load balancer, which then does idle
  *   load balancing for all the idle CPUs.
- * - HK_FLAG_MISC CPUs are used for this task, because HK_FLAG_SCHED not set
+ * - HK_TYPE_MISC CPUs are used for this task, because HK_TYPE_SCHED not set
  *   anywhere yet.
  */
 
@@ -11337,7 +11336,7 @@ static inline int find_new_ilb(void)
 		return find_energy_aware_new_ilb();
 
 	for_each_cpu_and(ilb, nohz.idle_cpus_mask,
-			      housekeeping_cpumask(HK_FLAG_MISC)) {
+			      housekeeping_cpumask(HK_TYPE_MISC)) {
 #ifdef CONFIG_SCHED_WALT
 		if (cpu_isolated(ilb))
 			continue;
@@ -11351,7 +11350,7 @@ static inline int find_new_ilb(void)
 
 /*
  * Kick a CPU to do the nohz balancing, if it is time for it. We pick any
- * idle CPU in the HK_FLAG_MISC housekeeping set (if there is one).
+ * idle CPU in the HK_TYPE_MISC housekeeping set (if there is one).
  */
 static void kick_ilb(unsigned int flags)
 {
@@ -11608,7 +11607,7 @@ void nohz_balance_enter_idle(int cpu)
 	cpumask_clear_cpu(cpu, &cpu_wclaimed_mask);
 
 	/* Spare idle load balancing on CPUs that don't want to be disturbed: */
-	if (!housekeeping_cpu(cpu, HK_FLAG_SCHED))
+	if (!housekeeping_cpu(cpu, HK_TYPE_SCHED))
 		return;
 
 	/*
@@ -11803,7 +11802,7 @@ static void nohz_newidle_balance(struct rq *this_rq)
 	 * This CPU doesn't want to be disturbed by scheduler
 	 * housekeeping
 	 */
-	if (!housekeeping_cpu(this_cpu, HK_FLAG_SCHED))
+	if (!housekeeping_cpu(this_cpu, HK_TYPE_SCHED))
 		return;
 
 	/* Will wake up very soon. No time for doing anything else*/
