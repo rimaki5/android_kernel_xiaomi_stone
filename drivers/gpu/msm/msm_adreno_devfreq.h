@@ -64,8 +64,15 @@ struct devfreq_msm_adreno_tz_data {
 	u32 mod_percent;
 };
 
+/* Accumulated microseconds since the last gpu_load read, under devfreq->lock. */
+struct adreno_load {
+	u64 total;
+	u64 busy;
+};
+
 struct msm_adreno_extended_profile {
 	struct devfreq_msm_adreno_tz_data *private_data;
+	struct adreno_load load;
 	struct devfreq_dev_profile profile;
 };
 
