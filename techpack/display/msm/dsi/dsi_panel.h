@@ -289,6 +289,7 @@ struct dsi_panel {
 
 	enum dsi_doze_type doze_status;
 	u32 doze_hbm_threshold;
+	int aod_light_mode;
 
 	u8 dsi_refresh_flag;
 
@@ -365,6 +366,8 @@ int dsi_panel_set_lp1(struct dsi_panel *panel);
 int dsi_panel_set_lp2(struct dsi_panel *panel);
 
 int dsi_panel_set_nolp(struct dsi_panel *panel);
+
+int dsi_panel_set_aod_light_mode(struct dsi_panel *panel, int mode);
 
 int dsi_panel_prepare(struct dsi_panel *panel);
 

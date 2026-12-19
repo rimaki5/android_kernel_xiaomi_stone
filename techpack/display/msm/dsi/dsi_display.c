@@ -8,6 +8,8 @@
 #include <linux/of.h>
 #include <linux/of_gpio.h>
 #include <linux/err.h>
+#include <linux/kobject.h>
+#include <linux/sysfs.h>
 
 #include <drm/drm_notifier.h>
 #include "msm_drv.h"
@@ -1253,46 +1255,6 @@ static void _dsi_display_setup_misr(struct dsi_display *display)
 	}
 }
 
-static u32 interpolated(uint32_t x, uint32_t xa, uint32_t xb,
-		uint32_t ya, uint32_t yb)
-{
-	return ya - (ya - yb) * (x - xa) / (xb - xa);
-}
-
-struct blbl {
-        u32 bl;
-        u32 aod_bl;
-};
-
-struct blbl aod_bl_lut[] = {
-	{0, 1},
-	{10, 1},
-	{40, 9},
-	{90, 30},
-	{120, 40},
-};
-
-u32 dsi_panel_get_aod_bl(struct dsi_display *display)
-{
-        u32 cur_bl = display->panel->bl_config.bl_level;
-	int i;
-
-	for (i = 0; i < 5; i++)
-                if (aod_bl_lut[i].bl >= cur_bl)
-                        break;
-        if (i == 0)
-                return aod_bl_lut[i].aod_bl;
-
-        if (i == 4)
-                return aod_bl_lut[i - 1].aod_bl;
-
-        return interpolated(cur_bl,
-                           aod_bl_lut[i - 1].bl,
-                           aod_bl_lut[i].bl,
-                           aod_bl_lut[i - 1].aod_bl,
-                           aod_bl_lut[i].aod_bl);
-}
-
 int dsi_display_set_power(struct drm_connector *connector,
 		int power_mode, void *disp)
 {
@@ -1318,7 +1280,6 @@ int dsi_display_set_power(struct drm_connector *connector,
 		break;
 	case SDE_MODE_DPMS_LP2:
 		drm_notifier_call_chain(DRM_EARLY_EVENT_BLANK, &g_notify_data);
-		dsi_panel_set_backlight(display->panel, dsi_panel_get_aod_bl(display));
 		usleep_range(20000, 30000);
 		rc = dsi_panel_set_lp2(display->panel);
 		if (dsi_display_set_ulp_load(display, true) < 0)
@@ -5809,6 +5770,58 @@ static struct attribute_group display_fs_attrs_group = {
 	.attrs = display_fs_attrs,
 };
 
+static struct kobject *oplus_display_kobj;
+
+static ssize_t oplus_aod_light_mode_show(struct kobject *kobj,
+		struct kobj_attribute *attr, char *buf)
+{
+	struct dsi_display *display = get_main_display();
+	struct dsi_panel *panel;
+	int val;
+
+	if (!display || !display->panel)
+		return -ENODEV;
+
+	panel = display->panel;
+	mutex_lock(&display->display_lock);
+	mutex_lock(&panel->panel_lock);
+	val = panel->aod_light_mode >= 0 ? panel->aod_light_mode :
+		(panel->doze_status == DSI_DOZE_LBM ? 1 : 0);
+	mutex_unlock(&panel->panel_lock);
+	mutex_unlock(&display->display_lock);
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+}
+
+static ssize_t oplus_aod_light_mode_store(struct kobject *kobj,
+		struct kobj_attribute *attr, const char *buf, size_t count)
+{
+	struct dsi_display *display;
+	int mode, rc;
+
+	rc = kstrtoint(buf, 10, &mode);
+	if (rc)
+		return rc;
+	if (mode < -1 || mode > 1)
+		return -EINVAL;
+
+	display = get_main_display();
+	if (!display || !display->panel)
+		return -ENODEV;
+
+	mutex_lock(&display->display_lock);
+	mutex_lock(&display->panel->panel_lock);
+	rc = dsi_panel_set_aod_light_mode(display->panel, mode);
+	mutex_unlock(&display->panel->panel_lock);
+	mutex_unlock(&display->display_lock);
+
+	return rc ? rc : count;
+}
+
+static struct kobj_attribute oplus_aod_light_mode_attr =
+	__ATTR(aod_light_mode_set, 0664,
+		oplus_aod_light_mode_show, oplus_aod_light_mode_store);
+
 static int dsi_display_sysfs_init(struct dsi_display *display)
 {
 	int rc = 0;
@@ -5817,6 +5830,19 @@ static int dsi_display_sysfs_init(struct dsi_display *display)
 	rc = sysfs_create_group(&dev->kobj, &display_fs_attrs_group);
 	if (rc)
 		pr_err("failed to create display device attributes");
+
+	if (!oplus_display_kobj) {
+		oplus_display_kobj = kobject_create_and_add("oplus_display",
+				kernel_kobj);
+		if (!oplus_display_kobj) {
+			pr_err("failed to create oplus_display kobj\n");
+		} else if (sysfs_create_file(oplus_display_kobj,
+				&oplus_aod_light_mode_attr.attr)) {
+			pr_err("failed to create aod_light_mode_set sysfs\n");
+			kobject_put(oplus_display_kobj);
+			oplus_display_kobj = NULL;
+		}
+	}
 
 	return rc;
 }

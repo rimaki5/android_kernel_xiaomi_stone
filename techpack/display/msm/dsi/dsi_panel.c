@@ -3474,11 +3474,14 @@ static int dsi_panel_parse_doze(struct dsi_panel *panel)
 	int rc;
 	struct dsi_parser_utils *utils = &panel->utils;
 
+	panel->aod_light_mode = -1;
 	rc = utils->read_u32(utils->data,
 			     "mi,mdss-dsi-doze-hbm-brightness-value",
 			     &panel->doze_hbm_threshold);
 	if (rc)
 		panel->doze_hbm_threshold = 200;
+	if (panel->doze_hbm_threshold > 150)
+		panel->doze_hbm_threshold = 150;
 
 	return rc;
 }
@@ -4356,9 +4359,29 @@ static inline int dsi_panel_switch_doze(struct dsi_panel *panel,
 
 static int dsi_panel_set_doze(struct dsi_panel *panel, u32 bl_lvl)
 {
+	if (panel->aod_light_mode == 0)
+		return dsi_panel_switch_doze(panel, DSI_DOZE_HBM);
+	if (panel->aod_light_mode == 1)
+		return dsi_panel_switch_doze(panel, DSI_DOZE_LBM);
+
 	return dsi_panel_switch_doze(panel, bl_lvl > panel->doze_hbm_threshold ?
 						    DSI_DOZE_HBM :
 						    DSI_DOZE_LBM);
+}
+
+/* caller must hold panel->panel_lock */
+int dsi_panel_set_aod_light_mode(struct dsi_panel *panel, int mode)
+{
+	if (!panel || mode < -1 || mode > 1)
+		return -EINVAL;
+
+	panel->aod_light_mode = mode;
+	if (panel->panel_initialized &&
+	    panel->doze_status != DSI_DOZE_OFF && mode >= 0)
+		return dsi_panel_switch_doze(panel,
+				mode == 0 ? DSI_DOZE_HBM : DSI_DOZE_LBM);
+
+	return 0;
 }
 
 int dsi_panel_set_lp1(struct dsi_panel *panel)
@@ -4461,6 +4484,7 @@ int dsi_panel_set_nolp(struct dsi_panel *panel)
 		DSI_ERR("[%s] failed to send DSI_CMD_SET_NOLP cmd, rc=%d\n",
 		       panel->name, rc);
 
+	panel->aod_light_mode = -1;
 	rc = dsi_panel_switch_doze(panel, DSI_DOZE_OFF);
 	if (rc)
 		DSI_ERR("[%s] unable to set doze, rc=%d\n", panel->name, rc);
