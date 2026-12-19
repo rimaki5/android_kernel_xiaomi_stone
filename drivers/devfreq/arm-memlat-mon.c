@@ -341,6 +341,7 @@ static enum hrtimer_restart memlat_hrtimer_handler(struct hrtimer *timer)
 	return HRTIMER_NORESTART;
 }
 
+
 static int memlat_thread(void *data)
 {
 	int err;
@@ -573,7 +574,7 @@ static int memlat_idle_notif(struct notifier_block *nb, unsigned long action,
 			ret = memlat_idle_read_events(cpu);
 		break;
 	case IDLE_END:
-		__this_cpu_write(cpu_is_idle, false);
+		WRITE_ONCE(*this_cpu_ptr(&cpu_is_idle), false);
 		break;
 	}
 idle_exit:
