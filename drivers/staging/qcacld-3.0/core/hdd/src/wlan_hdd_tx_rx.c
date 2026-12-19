@@ -2456,10 +2456,10 @@ QDF_STATUS hdd_rx_packet_cbk(void *adapter_context,
 		skb->dev = adapter->dev;
 		skb->protocol = eth_type_trans(skb, skb->dev);
 		++adapter->hdd_stats.tx_rx_stats.rx_packets[cpu_index];
-		++adapter->stats.rx_packets;
+		data_race(++adapter->stats.rx_packets);
 		/* count aggregated RX frame into stats */
-		adapter->stats.rx_packets += qdf_nbuf_get_gso_segs(skb);
-		adapter->stats.rx_bytes += skb->len;
+		data_race(adapter->stats.rx_packets += qdf_nbuf_get_gso_segs(skb));
+		data_race(adapter->stats.rx_bytes += skb->len);
 
 		/* Incr GW Rx count for NUD tracking based on GW mac addr */
 		hdd_nud_incr_gw_rx_pkt_cnt(adapter, mac_addr);
