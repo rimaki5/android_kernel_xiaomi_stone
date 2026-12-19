@@ -1216,24 +1216,6 @@ DECLARE_RWSEM(uts_sem);
 #define override_architecture(name)	0
 #endif
 
-static void override_custom_release(char __user *release, size_t len)
-{
-#ifdef CONFIG_UNAME_OVERRIDE
-	char *buf;
-
-	buf = kstrdup_quotable_cmdline(current, GFP_KERNEL);
-	if (buf == NULL)
-		return;
-
-	if (strstr(buf, CONFIG_UNAME_OVERRIDE_TARGET)) {
-		copy_to_user(release, CONFIG_UNAME_OVERRIDE_STRING,
-			       strlen(CONFIG_UNAME_OVERRIDE_STRING) + 1);
-	}
-
-	kfree(buf);
-#endif
-}
-
 /*
  * Work around broken programs that cannot handle "Linux 3.0".
  * Instead we map 3.x to 2.6.40+x, so e.g. 3.0 would be 2.6.40
@@ -1289,9 +1271,10 @@ static __always_inline bool should_spoof_uname(const char *comm)
 		!strncmp(comm, "netd", 4) ||
 		!strncmp(comm, "uprobestats", 11));
 }
+#endif
 
 #ifdef CONFIG_FAKE_UNAME_ZYGOTE
-static __always_inline bool spoof_art_daemon(struct task_struct *task)
+bool spoof_art_daemon(struct task_struct *task)
 {
 	const char *comm = task->group_leader->comm;
 	bool match = false;
@@ -1314,7 +1297,6 @@ static __always_inline bool spoof_art_daemon(struct task_struct *task)
 	}
 	return match;
 }
-#endif
 #endif
 
 static int override_version(struct new_utsname __user *name)
@@ -1357,11 +1339,9 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 			 CONFIG_FAKE_UNAME_ZYGOTE_VERSION[0] < '6',
 			 "CONFIG_FAKE_UNAME_ZYGOTE_VERSION must be kernel 6.x or higher (e.g. 6.x) and cannot be empty or lower than 6.x!");
 	if (unlikely(spoof_art_daemon(current))) {
-		const char *dash = strchr(utsname()->release, '-');
-		if (dash)
-			snprintf(tmp.release, sizeof(tmp.release), "%s%s", CONFIG_FAKE_UNAME_ZYGOTE_VERSION, dash);
-		else
-			strscpy(tmp.release, CONFIG_FAKE_UNAME_ZYGOTE_VERSION, sizeof(tmp.release));
+		strscpy(tmp.release, CONFIG_FAKE_UNAME_ZYGOTE_VERSION, sizeof(tmp.release));
+		if (sizeof(CONFIG_FAKE_UNAME_ZYGOTE_UTS_VERSION) > 1)
+			strscpy(tmp.version, CONFIG_FAKE_UNAME_ZYGOTE_UTS_VERSION, sizeof(tmp.version));
 
 		if (copy_to_user(name, &tmp, sizeof(tmp)))
 			return -EFAULT;
@@ -1393,7 +1373,6 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
 
-	override_custom_release(name->release, sizeof(name->release));
 	if (override_release(name->release, sizeof(name->release)))
 		return -EFAULT;
 	if (override_architecture(name))

@@ -89,4 +89,9 @@ static inline struct new_utsname *init_utsname(void)
 
 extern struct rw_semaphore uts_sem;
 
+#ifdef CONFIG_FAKE_UNAME_ZYGOTE
+struct task_struct;
+bool spoof_art_daemon(struct task_struct *task);
+#endif
+
 #endif /* _LINUX_UTSNAME_H */

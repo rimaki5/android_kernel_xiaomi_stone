@@ -106,9 +106,29 @@ config FAKE_UNAME_ZYGOTE_VERSION
 	depends on FAKE_UNAME_ZYGOTE
 	default "6.1.183"
 	help
-	  The kernel release version string reported to Zygote and ART processes.
+	  The full kernel release string (including localversion, e.g.
+	  "6.18.12-qgki") reported to Zygote and ART processes for both
+	  uname() and /proc/version.
 	  Must be a kernel version 6.x or higher (e.g. 6.1.183).
-	  Setting a lower than 6.x  or leaving this empty will trigger a build error.
+	  Setting a lower than 6.x or leaving this empty will trigger a build error.
+
+config FAKE_UNAME_ZYGOTE_UTS_VERSION
+	string "Fake kernel utsname version string for Zygote/ART"
+	depends on FAKE_UNAME_ZYGOTE
+	default ""
+	help
+	  Optional custom utsname.version / build string (e.g.
+	  "#1 SMP PREEMPT ...") reported to Zygote and ART processes in both
+	  uname() and /proc/version when non-empty.
+
+config FAKE_UNAME_ZYGOTE_PROC_VERSION
+	string "Fake full /proc/version string for Zygote/ART"
+	depends on FAKE_UNAME_ZYGOTE
+	default ""
+	help
+	  Optional custom full /proc/version output line (including build host
+	  and compiler string) reported to Zygote and ART processes when
+	  non-empty.
 
 config CC_HAS_ASM_GOTO
 	def_bool $(success,$(srctree)/scripts/gcc-goto.sh $(CC))
@@ -224,25 +244,6 @@ config LOCALVERSION_AUTO
 	    $ git rev-parse --verify HEAD
 
 	  which is done within the script "scripts/setlocalversion".)
-
-menuconfig UNAME_OVERRIDE
-	bool "Override uname output for specific processes"
-	default y
-	help
-	  This will modify struct new_utsname->release string's return value
-	  to another string on a specified process.
-
-if UNAME_OVERRIDE
-
-config UNAME_OVERRIDE_TARGET
-	string "Target process' cmdline for uname override"
-	default "com.google.android.gms"
-
-config UNAME_OVERRIDE_STRING
-	string "New uname's release string for uname override"
-	default "5.4.302-qgki"
-
-endif
 
 config BUILD_SALT
        string "Build ID Salt"
