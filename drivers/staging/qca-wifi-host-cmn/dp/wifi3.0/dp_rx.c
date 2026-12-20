@@ -2333,8 +2333,9 @@ dp_rx_ring_record_entry(struct dp_soc *soc, uint8_t ring_num,
 static inline void dp_rx_update_stats(struct dp_soc *soc,
 				      qdf_nbuf_t nbuf)
 {
-	DP_STATS_INC_PKT(soc, rx.ingress, 1,
-			 QDF_NBUF_CB_RX_PKT_LEN(nbuf));
+	data_race(soc->stats.rx.ingress.num += 1);
+	data_race(soc->stats.rx.ingress.bytes +=
+		  QDF_NBUF_CB_RX_PKT_LEN(nbuf));
 }
 #else
 static inline void dp_rx_update_stats(struct dp_soc *soc,
