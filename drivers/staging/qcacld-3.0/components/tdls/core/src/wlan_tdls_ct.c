@@ -256,7 +256,7 @@ void tdls_update_rx_pkt_cnt(struct wlan_objmgr_vdev *vdev,
 	 * becomes zero in another thread but we are ok as this will not
 	 * lead to any crash.
 	 */
-	valid_mac_entries = tdls_vdev_obj->valid_mac_entries;
+	valid_mac_entries = data_race(tdls_vdev_obj->valid_mac_entries);
 	mac_table = tdls_vdev_obj->ct_peer_table;
 
 	for (mac_cnt = 0; mac_cnt < valid_mac_entries; mac_cnt++) {
