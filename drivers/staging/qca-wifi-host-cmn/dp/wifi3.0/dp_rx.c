@@ -638,7 +638,7 @@ dp_rx_intrabss_fwd(struct dp_soc *soc,
 					 * failed and we want to continue with
 					 * next nbuf.
 					 */
-					tid_stats->fail_cnt[INTRABSS_DROP]++;
+					data_race(tid_stats->fail_cnt[INTRABSS_DROP]++);
 					return true;
 				}
 			}
@@ -652,7 +652,7 @@ dp_rx_intrabss_fwd(struct dp_soc *soc,
 			} else {
 				DP_STATS_INC_PKT(ta_peer, rx.intra_bss.fail, 1,
 						len);
-				tid_stats->fail_cnt[INTRABSS_DROP]++;
+				data_race(tid_stats->fail_cnt[INTRABSS_DROP]++);
 				return false;
 			}
 		}
@@ -690,10 +690,10 @@ dp_rx_intrabss_fwd(struct dp_soc *soc,
 						     ta_peer->vdev->vdev_id,
 						     nbuf_copy)) {
 			DP_STATS_INC_PKT(ta_peer, rx.intra_bss.pkts, 1, len);
-			tid_stats->intrabss_cnt++;
+			data_race(tid_stats->intrabss_cnt++);
 		} else {
 			DP_STATS_INC_PKT(ta_peer, rx.intra_bss.fail, 1, len);
-			tid_stats->fail_cnt[INTRABSS_DROP]++;
+			data_race(tid_stats->fail_cnt[INTRABSS_DROP]++);
 			qdf_nbuf_free(nbuf_copy);
 		}
 	}
@@ -1858,15 +1858,15 @@ static void dp_rx_msdu_stats_update(struct dp_soc *soc,
 	DP_STATS_INCC(peer, rx.amsdu_cnt, 1, !is_not_amsdu);
 	DP_STATS_INCC(peer, rx.rx_retries, 1, qdf_nbuf_is_rx_retry_flag(nbuf));
 
-	tid_stats->msdu_cnt++;
+	data_race(tid_stats->msdu_cnt++);
 	if (qdf_unlikely(qdf_nbuf_is_da_mcbc(nbuf) &&
 			 (vdev->rx_decap_type == htt_cmn_pkt_type_ethernet))) {
 		eh = (qdf_ether_header_t *)qdf_nbuf_data(nbuf);
 		DP_STATS_INC_PKT(peer, rx.multicast, 1, msdu_len);
-		tid_stats->mcast_msdu_cnt++;
+		data_race(tid_stats->mcast_msdu_cnt++);
 		if (QDF_IS_ADDR_BROADCAST(eh->ether_dhost)) {
 			DP_STATS_INC_PKT(peer, rx.bcast, 1, msdu_len);
-			tid_stats->bcast_msdu_cnt++;
+			data_race(tid_stats->bcast_msdu_cnt++);
 		}
 	}
 
@@ -2889,7 +2889,7 @@ done:
 				DP_STATS_INC(soc, rx.err.msdu_done_fail, 1);
 				hal_rx_dump_pkt_tlvs(hal_soc, rx_tlv_hdr,
 						     QDF_TRACE_LEVEL_INFO);
-				tid_stats->fail_cnt[MSDU_DONE_FAILURE]++;
+				data_race(tid_stats->fail_cnt[MSDU_DONE_FAILURE]++);
 				qdf_assert(0);
 				qdf_nbuf_free(nbuf);
 				nbuf = next;
@@ -2992,7 +2992,7 @@ done:
 			QDF_TRACE(QDF_MODULE_ID_DP,
 					QDF_TRACE_LEVEL_ERROR,
 					FL("Policy Check Drop pkt"));
-			tid_stats->fail_cnt[POLICY_CHECK_DROP]++;
+			data_race(tid_stats->fail_cnt[POLICY_CHECK_DROP]++);
 			/* Drop & free packet */
 			qdf_nbuf_free(nbuf);
 			/* Statistics */
@@ -3005,7 +3005,7 @@ done:
 				 (hal_rx_get_mpdu_mac_ad4_valid(soc->hal_soc,
 								rx_tlv_hdr) ==
 				  false))) {
-			tid_stats->fail_cnt[NAWDS_MCAST_DROP]++;
+			data_race(tid_stats->fail_cnt[NAWDS_MCAST_DROP]++);
 			DP_STATS_INC(peer, rx.nawds_mcast_drop, 1);
 			qdf_nbuf_free(nbuf);
 			nbuf = next;
@@ -3048,7 +3048,7 @@ done:
 				QDF_TRACE(QDF_MODULE_ID_DP,
 						QDF_TRACE_LEVEL_INFO_MED,
 						FL("mesh pkt filtered"));
-				tid_stats->fail_cnt[MESH_FILTER_DROP]++;
+				data_race(tid_stats->fail_cnt[MESH_FILTER_DROP]++);
 				DP_STATS_INC(vdev->pdev, dropped.mesh_filter,
 					     1);
 
@@ -3098,7 +3098,7 @@ done:
 							nbuf,
 							msdu_metadata)) {
 					nbuf = next;
-					tid_stats->intrabss_cnt++;
+					data_race(tid_stats->intrabss_cnt++);
 					continue; /* Get next desc */
 				}
 		}
@@ -3115,7 +3115,7 @@ done:
 			DP_STATS_INC_PKT(peer, rx.to_stack_twt, 1,
 					 QDF_NBUF_CB_RX_PKT_LEN(nbuf));
 
-		tid_stats->delivered_to_stack++;
+		data_race(tid_stats->delivered_to_stack++);
 		nbuf = next;
 	}
 
