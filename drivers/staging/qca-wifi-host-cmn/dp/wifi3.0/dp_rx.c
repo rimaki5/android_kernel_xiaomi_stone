@@ -1437,8 +1437,8 @@ static inline int dp_rx_drop_nbuf_list(struct dp_pdev *pdev,
 		tid = qdf_nbuf_get_tid_val(buf);
 		if (qdf_likely(pdev)) {
 			stats = &pdev->stats.tid_stats.tid_rx_stats[ring_id][tid];
-			stats->fail_cnt[INVALID_PEER_VDEV]++;
-			stats->delivered_to_stack--;
+			data_race(stats->fail_cnt[INVALID_PEER_VDEV]++);
+			data_race(stats->delivered_to_stack--);
 		}
 		qdf_nbuf_free(buf);
 		buf = next_buf;

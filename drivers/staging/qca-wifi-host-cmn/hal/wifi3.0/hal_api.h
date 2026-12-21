@@ -1202,10 +1202,10 @@ hal_srng_access_start_unlocked(hal_soc_handle_t hal_soc_hdl,
 
 	if (srng->ring_dir == HAL_SRNG_SRC_RING)
 		srng->u.src_ring.cached_tp =
-			*(volatile uint32_t *)(srng->u.src_ring.tp_addr);
+			data_race(*(volatile uint32_t *)(srng->u.src_ring.tp_addr));
 	else {
 		srng->u.dst_ring.cached_hp =
-			*(volatile uint32_t *)(srng->u.dst_ring.hp_addr);
+			data_race(*(volatile uint32_t *)(srng->u.dst_ring.hp_addr));
 
 		if (srng->flags & HAL_SRNG_CACHED_DESC) {
 			desc = hal_srng_dst_peek(hal_soc_hdl, hal_ring_hdl);
@@ -1964,7 +1964,7 @@ hal_srng_src_num_avail(void *hal_soc,
 	uint32_t hp = srng->u.src_ring.hp;
 
 	if (sync_hw_ptr) {
-		tp = *(srng->u.src_ring.tp_addr);
+		tp = data_race(*srng->u.src_ring.tp_addr);
 		srng->u.src_ring.cached_tp = tp;
 	} else {
 		tp = srng->u.src_ring.cached_tp;
