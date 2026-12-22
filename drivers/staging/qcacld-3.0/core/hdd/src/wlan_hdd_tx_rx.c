@@ -2150,12 +2150,12 @@ QDF_STATUS hdd_rx_deliver_to_stack(struct hdd_adapter *adapter,
 		status = hdd_ctx->receive_offload_cb(adapter, skb);
 
 		if (QDF_IS_STATUS_SUCCESS(status)) {
-			data_race(adapter->hdd_stats.tx_rx_stats.rx_aggregated++);
+			adapter->hdd_stats.tx_rx_stats.rx_aggregated++;
 			return status;
 		}
 
 		if (status == QDF_STATUS_E_GRO_DROP) {
-			data_race(adapter->hdd_stats.tx_rx_stats.rx_gro_dropped++);
+			adapter->hdd_stats.tx_rx_stats.rx_gro_dropped++;
 			return status;
 		}
 	}
@@ -2169,14 +2169,14 @@ QDF_STATUS hdd_rx_deliver_to_stack(struct hdd_adapter *adapter,
 	    hdd_ctx->dp_agg_param.gro_force_flush[rx_ctx_id])
 		hdd_ctx->dp_agg_param.gro_force_flush[rx_ctx_id] = 0;
 
-	data_race(adapter->hdd_stats.tx_rx_stats.rx_non_aggregated++);
+	adapter->hdd_stats.tx_rx_stats.rx_non_aggregated++;
 
 	/* Account for GRO/LRO ineligible packets, mostly UDP */
 	if (qdf_nbuf_get_gso_segs(skb) == 0)
 		hdd_ctx->no_rx_offload_pkt_cnt++;
 
 	if (qdf_likely((hdd_ctx->enable_dp_rx_threads ||
-			hdd_ctx->enable_rxthread) &&
+		        hdd_ctx->enable_rxthread) &&
 		        !adapter->runtime_disable_rx_thread)) {
 		local_bh_disable();
 		netif_status = netif_receive_skb(skb);
@@ -2218,17 +2218,17 @@ QDF_STATUS hdd_rx_deliver_to_stack(struct hdd_adapter *adapter,
 		status = hdd_ctx->receive_offload_cb(adapter, skb);
 
 		if (QDF_IS_STATUS_SUCCESS(status)) {
-			data_race(adapter->hdd_stats.tx_rx_stats.rx_aggregated++);
+			adapter->hdd_stats.tx_rx_stats.rx_aggregated++;
 			return status;
 		}
 
 		if (status == QDF_STATUS_E_GRO_DROP) {
-			data_race(adapter->hdd_stats.tx_rx_stats.rx_gro_dropped++);
+			adapter->hdd_stats.tx_rx_stats.rx_gro_dropped++;
 			return status;
 		}
 	}
 
-	data_race(adapter->hdd_stats.tx_rx_stats.rx_non_aggregated++);
+	adapter->hdd_stats.tx_rx_stats.rx_non_aggregated++;
 
 	/* Account for GRO/LRO ineligible packets, mostly UDP */
 	if (qdf_nbuf_get_gso_segs(skb) == 0)
