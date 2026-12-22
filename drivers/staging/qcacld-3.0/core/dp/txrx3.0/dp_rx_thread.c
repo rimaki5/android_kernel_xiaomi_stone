@@ -23,7 +23,6 @@
 #include <cdp_txrx_cmn_struct.h>
 #include <cdp_txrx_peer_ops.h>
 #include <cds_sched.h>
-#include <linux/compiler.h>
 
 /* Timeout in ms to wait for a DP rx thread */
 #ifdef HAL_CONFIG_SLUB_DEBUG_ON
@@ -280,8 +279,8 @@ static QDF_STATUS dp_rx_tm_thread_enqueue(struct dp_rx_thread *rx_thread,
 	while (qdf_unlikely(head_ptr && qdf_nbuf_get_ext_list(head_ptr))) {
 		QDF_NBUF_CB_RX_NUM_ELEMENTS_IN_LIST(head_ptr) = 1;
 		num_elements_in_nbuf--;
-		next_ptr_list = data_race(head_ptr->next);
-		data_race(head_ptr->next = NULL);
+		next_ptr_list = head_ptr->next;
+		qdf_nbuf_set_next(head_ptr, NULL);
 		/* count aggregated RX frame into enqueued stats */
 		nbuf_queued += qdf_nbuf_get_gso_segs(head_ptr);
 		__skb_queue_tail(&rx_thread->nbuf_queue, head_ptr);
@@ -295,7 +294,7 @@ static QDF_STATUS dp_rx_tm_thread_enqueue(struct dp_rx_thread *rx_thread,
 
 	QDF_NBUF_CB_RX_NUM_ELEMENTS_IN_LIST(head_ptr) = num_elements_in_nbuf;
 
-	next_ptr_list = data_race(head_ptr->next);
+	next_ptr_list = head_ptr->next;
 
 	if (next_ptr_list) {
 		/* move ->next pointer to ext list */
@@ -304,7 +303,7 @@ static QDF_STATUS dp_rx_tm_thread_enqueue(struct dp_rx_thread *rx_thread,
 			 qdf_nbuf_next(nbuf_list), nbuf_list,
 			 qdf_nbuf_get_ext_list(nbuf_list));
 	}
-	data_race(head_ptr->next = NULL);
+	qdf_nbuf_set_next(head_ptr, NULL);
 
 	__skb_queue_tail(&rx_thread->nbuf_queue, head_ptr);
 
