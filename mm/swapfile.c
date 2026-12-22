@@ -770,7 +770,7 @@ static int scan_swap_map_slots(struct swap_info_struct *si,
 	 * And we let swap pages go all over an SSD partition.  Hugh
 	 */
 
-	data_race(si->flags += SWP_SCANNING);
+	si->flags += SWP_SCANNING;
 	scan_base = offset = si->cluster_next;
 
 	/* SSD algorithm */
@@ -900,7 +900,7 @@ checks:
 	}
 
 done:
-	data_race(si->flags -= SWP_SCANNING);
+	si->flags -= SWP_SCANNING;
 	return n_ret;
 
 scan:
@@ -938,7 +938,7 @@ scan:
 	spin_lock(&si->lock);
 
 no_page:
-	data_race(si->flags -= SWP_SCANNING);
+	si->flags -= SWP_SCANNING;
 	return n_ret;
 }
 
@@ -1265,7 +1265,7 @@ struct swap_info_struct *get_swap_device(swp_entry_t entry)
 		goto bad_nofile;
 
 	rcu_read_lock();
-	if (!(data_race(si->flags) & SWP_VALID))
+	if (!(si->flags & SWP_VALID))
 		goto unlock_out;
 	offset = swp_offset(entry);
 	if (offset >= si->max)
