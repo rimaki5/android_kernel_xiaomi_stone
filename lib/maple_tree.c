@@ -862,7 +862,7 @@ static inline void *mas_slot(struct ma_state *mas, void __rcu **slots,
  */
 static inline void *mas_root(struct ma_state *mas)
 {
-	return data_race(rcu_dereference_check(mas->tree->ma_root, mt_locked(mas->tree)));
+	return rcu_dereference_check(mas->tree->ma_root, mt_locked(mas->tree));
 }
 
 static inline void *mt_root_locked(struct maple_tree *mt)
