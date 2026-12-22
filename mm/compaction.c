@@ -99,7 +99,7 @@ int PageMovable(struct page *page)
 	struct address_space *mapping;
 
 	VM_BUG_ON_PAGE(!PageLocked(page), page);
-	if (!data_race(__PageMovable(page)))
+	if (!__PageMovable(page))
 		return 0;
 
 	mapping = page_mapping(page);
