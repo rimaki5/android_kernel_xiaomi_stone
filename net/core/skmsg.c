@@ -683,7 +683,6 @@ static void sk_psock_destroy(struct work_struct *work)
 	sock_put(psock->sk);
 	kfree(psock);
 }
-EXPORT_SYMBOL_GPL(sk_psock_destroy);
 
 void sk_psock_drop(struct sock *sk, struct sk_psock *psock)
 {
@@ -1058,7 +1057,7 @@ static void sk_psock_verdict_data_ready(struct sock *sk)
 	rcu_read_lock();
 	psock = sk_psock(sk);
 	if (psock && tls_sw_has_ctx_rx(sk)) {
-		psock->parser.saved_data_ready(sk);
+		psock->saved_data_ready(sk);
 		rcu_read_unlock();
 		return;
 	}

@@ -114,6 +114,12 @@ static int bpf_trampoline_module_get(struct bpf_trampoline *tr)
 	return err;
 }
 
+static void bpf_trampoline_module_put(struct bpf_trampoline *tr)
+{
+	module_put(tr->mod);
+	tr->mod = NULL;
+}
+
 static int unregister_fentry(struct bpf_trampoline *tr, void *old_addr)
 {
 	void *ip = tr->func.addr;
