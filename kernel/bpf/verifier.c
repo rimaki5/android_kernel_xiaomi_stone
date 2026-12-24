@@ -7054,7 +7054,7 @@ reject:
 			dst_reg->off = ptr_reg->off + smin_val;
 			dst_reg->raw = ptr_reg->raw;
 			if (reg_is_pkt_pointer(dst_reg) && dst_reg->range < 0)
-				dst_reg->raw = 0;
+				memset(&dst_reg->raw, 0, sizeof(dst_reg->raw));
 			break;
 		}
 		/* A new variable offset is created.  Note that off_reg->off
@@ -7119,7 +7119,7 @@ reject:
 			dst_reg->off = ptr_reg->off - smin_val;
 			dst_reg->raw = ptr_reg->raw;
 			if (reg_is_pkt_pointer(dst_reg) && dst_reg->range < 0)
-				dst_reg->raw = 0;
+				memset(&dst_reg->raw, 0, sizeof(dst_reg->raw));
 			break;
 		}
 		/* A new variable offset is created.  If the subtrahend is known
