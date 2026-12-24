@@ -1741,17 +1741,14 @@ bpf_base_func_proto(enum bpf_func_id func_id)
 	return NULL;
 }
 
-<<<<<<< HEAD
 static inline bool unprivileged_ebpf_enabled(void)
 {
 	return false;
 }
 
-=======
 static inline void bpf_task_storage_free(struct task_struct *task)
 {
 }
->>>>>>> a10787e6d58c (bpf: Enable task local storage for tracing programs)
 #endif /* CONFIG_BPF_SYSCALL */
 
 void __bpf_free_used_btfs(struct bpf_prog_aux *aux,
