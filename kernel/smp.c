@@ -27,8 +27,14 @@
 #include <linux/jump_label.h>
 
 #include "smpboot.h"
-#include "sched/features.h"
-#include "sched/smp.h"
+
+#ifdef CONFIG_SMP
+extern void sched_ttwu_pending(void);
+extern void send_call_function_single_ipi(int cpu);
+#else
+static inline void sched_ttwu_pending(void) { }
+static inline void send_call_function_single_ipi(int cpu) { }
+#endif
 
 #define CSD_TYPE(_csd)	((_csd)->node.u_flags & CSD_FLAG_TYPE_MASK)
 
@@ -700,7 +706,7 @@ static void __flush_smp_call_function_queue(bool warn_cpu_offline)
 	 * Third; only CSD_TYPE_TTWU is left, issue those.
 	 */
 	if (entry)
-		sched_ttwu_pending(entry);
+		sched_ttwu_pending();
 
 	cfd_seq_store(this_cpu_ptr(&cfd_seq_local)->hdlend, CFD_SEQ_NOCPU,
 		      smp_processor_id(), CFD_SEQ_HDLEND);

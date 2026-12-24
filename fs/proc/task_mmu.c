@@ -2114,8 +2114,9 @@ static ssize_t reclaim_write(struct file *file, const char __user *buf,
 
 	mmap_read_lock(mm);
 	if (type == RECLAIM_RANGE) {
-		vma = find_vma(mm, start);
-		while (vma) {
+		VMA_ITERATOR(vmi, mm, start);
+
+		for_each_vma(vmi, vma) {
 			if (vma->vm_start > end)
 				break;
 			if (is_vm_hugetlb_page(vma))
@@ -2124,10 +2125,11 @@ static ssize_t reclaim_write(struct file *file, const char __user *buf,
 			walk_page_range(mm, max(vma->vm_start, start),
 					min(vma->vm_end, end),
 					&reclaim_walk_ops, vma);
-			vma = vma->vm_next;
 		}
 	} else {
-		for (vma = mm->mmap; vma; vma = vma->vm_next) {
+		VMA_ITERATOR(vmi, mm, 0);
+
+		for_each_vma(vmi, vma) {
 			if (is_vm_hugetlb_page(vma))
 				continue;
 

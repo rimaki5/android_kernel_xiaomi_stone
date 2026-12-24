@@ -358,6 +358,26 @@ unsigned long read_word_at_a_time(const void *addr)
 	__u.__val;					\
 })
 
+#ifndef data_race
+#define data_race(expr) ({ expr; })
+#endif
+
+#ifndef ASSERT_EXCLUSIVE_ACCESS
+#define ASSERT_EXCLUSIVE_ACCESS(var) do { } while (0)
+#endif
+#ifndef ASSERT_EXCLUSIVE_ACCESS_SCOPED
+#define ASSERT_EXCLUSIVE_ACCESS_SCOPED(var) do { } while (0)
+#endif
+#ifndef ASSERT_EXCLUSIVE_WRITER
+#define ASSERT_EXCLUSIVE_WRITER(var) do { } while (0)
+#endif
+#ifndef ASSERT_EXCLUSIVE_WRITER_SCOPED
+#define ASSERT_EXCLUSIVE_WRITER_SCOPED(var) do { } while (0)
+#endif
+#ifndef ASSERT_EXCLUSIVE_BITS
+#define ASSERT_EXCLUSIVE_BITS(var, mask) do { } while (0)
+#endif
+
 /*
  * TYPEOF_NO_ADDRESS_SPACE() - typeof() without the address space qualifiers
  *

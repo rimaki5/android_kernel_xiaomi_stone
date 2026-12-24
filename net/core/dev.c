@@ -3621,7 +3621,7 @@ static inline int __dev_xmit_skb(struct sk_buff *skb, struct Qdisc *q,
 {
 	struct sk_buff *next, *to_free = NULL;
 	spinlock_t *root_lock = qdisc_lock(q);
-	struct llist_node *ll_list, *first_n;
+	struct llist_node *ll_list, *first_n, *old_n;
 	unsigned long defer_count = 0;
 	int rc;
 
@@ -3653,7 +3653,9 @@ static inline int __dev_xmit_skb(struct sk_buff *skb, struct Qdisc *q,
 			}
 		}
 		skb->ll_node.next = first_n;
-	} while (!try_cmpxchg(&q->defer_list.first, &first_n, &skb->ll_node));
+		old_n = first_n;
+		first_n = cmpxchg(&q->defer_list.first, old_n, &skb->ll_node);
+	} while (first_n != old_n);
 
 	/* If defer_list was not empty, we know the cpu which queued
 	 * the first skb will process the whole list for us.

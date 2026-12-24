@@ -91,15 +91,13 @@ static int lz4_decompress(struct zcomp_params *params, struct zcomp_ctx *ctx,
 {
 	int ret;
 
-#if defined(CONFIG_ARM64) && defined(CONFIG_KERNEL_MODE_NEON)
 	if (!params->dict_sz)
-		ret = LZ4_arm64_decompress_safe(req->src, req->dst,
-						req->src_len, req->dst_len, false);
+		ret = LZ4_decompress_safe(req->src, req->dst,
+					  req->src_len, req->dst_len);
 	else
-#endif
 		ret = LZ4_decompress_safe_usingDict(req->src, req->dst,
-						   req->src_len, req->dst_len,
-						   params->dict, params->dict_sz);
+						    req->src_len, req->dst_len,
+						    params->dict, params->dict_sz);
 	if (ret != req->dst_len)
 		return -EINVAL;
 	return 0;

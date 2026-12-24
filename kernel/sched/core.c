@@ -345,9 +345,7 @@ static void hrtick_rq_init(struct rq *rq)
 #ifdef CONFIG_SMP
 	rq->hrtick_csd_pending = 0;
 
-	rq->hrtick_csd.flags = 0;
-	rq->hrtick_csd.func = __hrtick_start;
-	rq->hrtick_csd.info = rq;
+	INIT_CSD(&rq->hrtick_csd, __hrtick_start, rq);
 #endif
 
 	hrtimer_init(&rq->hrtick_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL_HARD);
@@ -6177,6 +6175,7 @@ bool is_sched_lib_based_app(pid_t pid)
 	const char *name = NULL;
 	char *libname, *lib_list;
 	struct vm_area_struct *vma;
+	struct vma_iterator vmi;
 	char path_buf[LIB_PATH_LENGTH];
 	char *tmp_lib_name;
 	bool found = false;
@@ -6208,7 +6207,8 @@ bool is_sched_lib_based_app(pid_t pid)
 		goto put_task_struct;
 
 	mmap_read_lock(mm);
-	for (vma = mm->mmap; vma ; vma = vma->vm_next) {
+	vma_iter_init(&vmi, mm, 0);
+	for_each_vma(vmi, vma) {
 		if (vma->vm_file && vma->vm_flags & VM_EXEC) {
 			name = d_path(&vma->vm_file->f_path,
 					path_buf, LIB_PATH_LENGTH);

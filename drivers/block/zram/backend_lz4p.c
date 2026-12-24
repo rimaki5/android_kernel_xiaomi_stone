@@ -63,7 +63,7 @@ static int lz4p_decompress(struct zcomp_params *params, struct zcomp_ctx *ctx,
 
 	ret = LZ4P_decompress_safe(req->src, req->dst, req->src_len,
 				   req->dst_len, NULL);
-	if (ret < 0)
+	if (ret != req->dst_len)
 		return -EINVAL;
 	return 0;
 }
@@ -80,8 +80,8 @@ static void lz4p_release_params(struct zcomp_params *params)
 const struct zcomp_ops backend_lz4p = {
 	.compress	= lz4p_compress,
 	.decompress	= lz4p_decompress,
-	.create_ctx	= lz4p_create,
-	.destroy_ctx	= lz4p_destroy,
+	.create_cctx	= lz4p_create,
+	.destroy_cctx	= lz4p_destroy,
 	.setup_params	= lz4p_setup_params,
 	.release_params	= lz4p_release_params,
 	.name		= "lz4p",

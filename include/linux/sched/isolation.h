@@ -63,7 +63,6 @@ static inline bool housekeeping_enabled(enum hk_type type)
 static inline void housekeeping_affine(struct task_struct *t,
 				       enum hk_type type) { }
 static inline void housekeeping_init(void) { }
-#endif /* CONFIG_SCHED_WALT */
 #endif /* CONFIG_CPU_ISOLATION */
 
 static inline bool housekeeping_cpu(int cpu, enum hk_type type)

@@ -75,19 +75,6 @@ enum page_walk_action {
 	ACTION_AGAIN = 2
 };
 
-/*
- * Action for pud_entry / pmd_entry callbacks.
- * ACTION_SUBTREE is the default
- */
-enum page_walk_action {
-	/* Descend to next level, splitting huge pages if needed and possible */
-	ACTION_SUBTREE = 0,
-	/* Continue to next entry at this level (ignoring any subtree) */
-	ACTION_CONTINUE = 1,
-	/* Call again for this entry */
-	ACTION_AGAIN = 2
-};
-
 /**
  * mm_walk - walk_page_range data
  * @ops:	operation to call during the walk

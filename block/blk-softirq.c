@@ -63,9 +63,7 @@ static int raise_blk_irq(int cpu, struct request *rq)
 	if (cpu_online(cpu)) {
 		call_single_data_t *data = &rq->csd;
 
-		data->func = trigger_softirq;
-		data->info = rq;
-		data->flags = 0;
+		INIT_CSD(data, trigger_softirq, rq);
 
 		smp_call_function_single_async(cpu, data);
 		return 0;

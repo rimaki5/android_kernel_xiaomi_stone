@@ -164,7 +164,6 @@ static void cpuidle_idle_call(void)
 
 	if (cpuidle_not_available(drv, dev)) {
 		tick_nohz_idle_stop_tick();
-		rcu_idle_enter();
 
 		default_idle_call();
 		goto exit_idle;
@@ -189,8 +188,6 @@ static void cpuidle_idle_call(void)
 			cpumask_set_cpu(dev->cpu, &cpu_state);
 #endif /* CONFIG_QGKI_SHOW_S2IDLE_WAKE_IRQ */
 
-			rcu_idle_enter();
-
 			entered_state = cpuidle_enter_s2idle(drv, dev);
 
 #ifdef CONFIG_QGKI_SHOW_S2IDLE_WAKE_IRQ
@@ -206,12 +203,9 @@ static void cpuidle_idle_call(void)
 				local_irq_enable();
 				goto exit_idle;
 			}
-
-			rcu_idle_exit();
 		}
 
 		tick_nohz_idle_stop_tick();
-		rcu_idle_enter();
 
 		next_state = cpuidle_find_deepest_state(drv, dev);
 		call_cpuidle(drv, dev, next_state);
@@ -228,8 +222,6 @@ static void cpuidle_idle_call(void)
 		else
 			tick_nohz_idle_retain_tick();
 
-		rcu_idle_enter();
-
 		entered_state = call_cpuidle(drv, dev, next_state);
 		/*
 		 * Give the governor an opportunity to reflect on the outcome
@@ -245,8 +237,6 @@ exit_idle:
 	 */
 	if (WARN_ON_ONCE(irqs_disabled()))
 		local_irq_enable();
-
-	rcu_idle_exit();
 }
 
 /*
