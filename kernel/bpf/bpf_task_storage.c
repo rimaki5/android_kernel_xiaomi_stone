@@ -117,12 +117,11 @@ static void *bpf_pid_task_storage_lookup_elem(struct bpf_map *map, void *key)
 {
 	struct bpf_local_storage_data *sdata;
 	struct task_struct *task;
-	unsigned int f_flags;
 	struct pid *pid;
 	int fd, err;
 
 	fd = *(int *)key;
-	pid = pidfd_get_pid(fd, &f_flags);
+	pid = pidfd_get_pid(fd);
 	if (IS_ERR(pid))
 		return ERR_CAST(pid);
 
@@ -151,12 +150,11 @@ static int bpf_pid_task_storage_update_elem(struct bpf_map *map, void *key,
 {
 	struct bpf_local_storage_data *sdata;
 	struct task_struct *task;
-	unsigned int f_flags;
 	struct pid *pid;
 	int fd, err;
 
 	fd = *(int *)key;
-	pid = pidfd_get_pid(fd, &f_flags);
+	pid = pidfd_get_pid(fd);
 	if (IS_ERR(pid))
 		return PTR_ERR(pid);
 
@@ -197,12 +195,11 @@ static int task_storage_delete(struct task_struct *task, struct bpf_map *map)
 static int bpf_pid_task_storage_delete_elem(struct bpf_map *map, void *key)
 {
 	struct task_struct *task;
-	unsigned int f_flags;
 	struct pid *pid;
 	int fd, err;
 
 	fd = *(int *)key;
-	pid = pidfd_get_pid(fd, &f_flags);
+	pid = pidfd_get_pid(fd);
 	if (IS_ERR(pid))
 		return PTR_ERR(pid);
 
