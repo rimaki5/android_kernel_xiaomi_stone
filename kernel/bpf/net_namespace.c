@@ -169,30 +169,37 @@ static int bpf_netns_link_update_prog(struct bpf_link *link,
 	enum netns_bpf_attach_type type = net_link->netns_type;
 	struct bpf_prog_array *run_array;
 	struct net *net;
-	int idx, ret;
+	int idx, ret = 0;
 
-	guard(mutex)(&netns_bpf_mutex);
+	mutex_lock(&netns_bpf_mutex);
 
-	if (old_prog && old_prog != link->prog)
-		return -EPERM;
-	if (new_prog->type != link->prog->type)
-		return -EINVAL;
+	if (old_prog && old_prog != link->prog) {
+		ret = -EPERM;
+		goto out;
+	}
+	if (new_prog->type != link->prog->type) {
+		ret = -EINVAL;
+		goto out;
+	}
 
 	net = net_link->net;
-	if (!net || !check_net(net))
-		/* Link auto-detached or netns dying */
-		return -ENOLINK;
+	if (!net || !check_net(net)) {
+		ret = -ENOLINK;
+		goto out;
+	}
 
 	run_array = rcu_dereference_protected(net->bpf.run_array[type],
 					      lockdep_is_held(&netns_bpf_mutex));
 	idx = link_index(net, type, net_link);
 	ret = bpf_prog_array_update_at(run_array, idx, new_prog);
 	if (ret)
-		return ret;
+		goto out;
 
 	old_prog = xchg(&link->prog, new_prog);
 	bpf_prog_put(old_prog);
-	return 0;
+out:
+	mutex_unlock(&netns_bpf_mutex);
+	return ret;
 }
 
 static int bpf_netns_link_fill_info(const struct bpf_link *link,
