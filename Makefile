@@ -813,8 +813,8 @@ KBUILD_CFLAGS	+= -mllvm -polly \
 endif
 
 ifdef CONFIG_CC_IS_CLANG
-KBUILD_CFLAGS += -march=armv8.2-a -mtune=generic
-KBUILD_AFLAGS += -march=armv8.2-a -mtune=generic
+KBUILD_CFLAGS += -march=armv8.2-a -mtune=cortex-a55
+KBUILD_AFLAGS += -march=armv8.2-a -mtune=cortex-a55
 else
 KBUILD_CFLAGS += -mcpu=cortex-a76.cortex-a55
 KBUILD_AFLAGS += -mcpu=cortex-a76.cortex-a55
