@@ -124,7 +124,8 @@ list_lru_from_kmem(struct list_lru_node *nlru, void *ptr,
 
 bool list_lru_add(struct list_lru *lru, struct list_head *item)
 {
-	int nid = page_to_nid(virt_to_page(item));
+	int nid = page_to_nid(is_vmalloc_addr(item) ? vmalloc_to_page(item) :
+						      virt_to_page(item));
 	struct list_lru_node *nlru = &lru->node[nid];
 	struct mem_cgroup *memcg;
 	struct list_lru_one *l;
@@ -148,7 +149,8 @@ EXPORT_SYMBOL_GPL(list_lru_add);
 
 bool list_lru_del(struct list_lru *lru, struct list_head *item)
 {
-	int nid = page_to_nid(virt_to_page(item));
+	int nid = page_to_nid(is_vmalloc_addr(item) ? vmalloc_to_page(item) :
+						      virt_to_page(item));
 	struct list_lru_node *nlru = &lru->node[nid];
 	struct list_lru_one *l;
 
