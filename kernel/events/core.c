@@ -9192,7 +9192,8 @@ out:
 	event->orig_overflow_handler(event, data, regs);
 }
 
-static int perf_event_set_bpf_handler(struct perf_event *event, u32 prog_fd)
+static int perf_event_set_bpf_handler(struct perf_event *event, u32 prog_fd,
+				      u64 bpf_cookie)
 {
 	struct bpf_prog *prog;
 
@@ -9226,6 +9227,7 @@ static int perf_event_set_bpf_handler(struct perf_event *event, u32 prog_fd)
 	}
 
 	event->prog = prog;
+	event->bpf_cookie = bpf_cookie;
 	event->orig_overflow_handler = READ_ONCE(event->overflow_handler);
 	WRITE_ONCE(event->overflow_handler, bpf_overflow_handler);
 	return 0;
@@ -9243,7 +9245,8 @@ static void perf_event_free_bpf_handler(struct perf_event *event)
 	bpf_prog_put(prog);
 }
 #else
-static int perf_event_set_bpf_handler(struct perf_event *event, u32 prog_fd)
+static int perf_event_set_bpf_handler(struct perf_event *event, u32 prog_fd,
+				      u64 bpf_cookie)
 {
 	return -EOPNOTSUPP;
 }
@@ -9278,7 +9281,7 @@ static int perf_event_set_bpf_prog(struct perf_event *event, u32 prog_fd)
 	int ret;
 
 	if (!perf_event_is_tracing(event))
-		return perf_event_set_bpf_handler(event, prog_fd);
+		return perf_event_set_bpf_handler(event, prog_fd, 0);
 
 	is_kprobe = event->tp_event->flags & TRACE_EVENT_FL_UKPROBE;
 	is_tracepoint = event->tp_event->flags & TRACE_EVENT_FL_TRACEPOINT;
@@ -9315,7 +9318,7 @@ static int perf_event_set_bpf_prog(struct perf_event *event, u32 prog_fd)
 		}
 	}
 
-	ret = perf_event_attach_bpf_prog(event, prog);
+	ret = perf_event_attach_bpf_prog(event, prog, 0);
 	if (ret)
 		bpf_prog_put(prog);
 	return ret;

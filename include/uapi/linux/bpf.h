@@ -1450,6 +1450,9 @@ union bpf_attr {
 				__aligned_u64	iter_info;	/* extra bpf_iter_link_info */
 				__u32		iter_info_len;	/* iter_info length */
 			};
+			struct {
+				__u64		bpf_cookie;
+			} perf_event;
 		};
 	} link_create;
 
