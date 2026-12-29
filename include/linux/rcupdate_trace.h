@@ -10,6 +10,7 @@
 
 #include <linux/sched.h>
 #include <linux/rcupdate.h>
+#include <linux/srcu.h>
 #include <linux/cleanup.h>
 
 #ifdef CONFIG_TASKS_TRACE_RCU
