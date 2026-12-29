@@ -134,6 +134,11 @@ static void *__alloc(struct bpf_mem_cache *c, int node)
 	return kmalloc_node(c->unit_size, flags, node);
 }
 
+static inline struct mem_cgroup *set_active_memcg(struct mem_cgroup *memcg)
+{
+	return NULL;
+}
+
 static struct mem_cgroup *get_memcg(const struct bpf_mem_cache *c)
 {
 #ifdef CONFIG_MEMCG_KMEM

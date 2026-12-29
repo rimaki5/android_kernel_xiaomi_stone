@@ -4762,7 +4762,7 @@ int kern_sys_bpf(int cmd, union bpf_attr *attr, unsigned int size)
 			bpf_prog_put(prog);
 			return -EBUSY;
 		}
-		attr->test.retval = bpf_prog_run(prog, (void *) (long) attr->test.ctx_in);
+		attr->test.retval = BPF_PROG_RUN(prog, (void *) (long) attr->test.ctx_in);
 		__bpf_prog_exit_sleepable(prog, 0 /* bpf_prog_run does runtime stats */);
 		bpf_prog_put(prog);
 		return 0;
