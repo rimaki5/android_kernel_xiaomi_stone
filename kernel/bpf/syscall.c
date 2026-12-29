@@ -4757,13 +4757,19 @@ int kern_sys_bpf(int cmd, union bpf_attr *attr, unsigned int size)
 			return -EINVAL;
 		}
 
-		if (!__bpf_prog_enter_sleepable(prog)) {
-			/* recursion detected */
-			bpf_prog_put(prog);
-			return -EBUSY;
+		{
+			u64 start = __bpf_prog_enter_sleepable(prog);
+
+			if (!start) {
+				__bpf_prog_exit_sleepable(prog, 0);
+				bpf_prog_put(prog);
+				return -EBUSY;
+			}
+			attr->test.retval = bpf_dispatcher_nop_func(
+				(void *)(long)attr->test.ctx_in,
+				prog->insnsi, prog->bpf_func);
+			__bpf_prog_exit_sleepable(prog, start);
 		}
-		attr->test.retval = BPF_PROG_RUN(prog, (void *) (long) attr->test.ctx_in);
-		__bpf_prog_exit_sleepable(prog, 0 /* bpf_prog_run does runtime stats */);
 		bpf_prog_put(prog);
 		return 0;
 #endif
