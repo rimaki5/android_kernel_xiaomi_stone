@@ -31,5 +31,9 @@ obj-$(CONFIG_CPU_FREQ_GOV_SCHEDUTIL) += cpufreq_schedutil.o
 obj-$(CONFIG_CPU_FREQ_GOV_SCHEDHORIZON) += cpufreq_schedhorizon.o
 obj-$(CONFIG_MEMBARRIER) += membarrier.o
 obj-$(CONFIG_CPU_ISOLATION) += isolation.o
-obj-$(CONFIG_PSI) += psi.o
+ifeq ($(CONFIG_PSI),y)
+obj-y += psi.o
+else
+obj-y += psi_stub.o
+endif
 obj-$(CONFIG_CPU_FREQ_GOV_REFLEX) += cpufreq_reflex.o
