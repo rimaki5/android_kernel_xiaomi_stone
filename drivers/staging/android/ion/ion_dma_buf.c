@@ -422,7 +422,7 @@ struct dma_buf *ion_dmabuf_alloc_with_caller_pid(struct ion_device *dev, size_t 
 	exp_info.ops = &dma_buf_ops;
 	exp_info.size = buffer->size;
 	exp_info.flags = O_RDWR;
-	exp_info.priv = buffer;
+	exp_info.priv = &buffer->iommu_data;
 	exp_info.exp_name = kasprintf(GFP_KERNEL, "%s-%s-%d-%s-caller|%d-%s|",
 		KBUILD_MODNAME, buffer->heap->name, current->tgid, task_comm, pid_info,
 		p ? caller_task_comm : task_comm);
