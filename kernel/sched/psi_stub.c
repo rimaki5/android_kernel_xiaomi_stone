@@ -3,6 +3,7 @@
 #include <linux/atomic.h>
 #include <linux/errno.h>
 #include <linux/fs.h>
+#include <linux/kref.h>
 #include <linux/list.h>
 #include <linux/math64.h>
 #include <linux/module.h>
@@ -25,6 +26,7 @@
 #define PSI_MEM_FULL	1
 #define PSI_MEM_STATES	2
 #define PSI_AVG_PERIODS	3
+#define PSI_STUB_WAKE_BATCH	8
 
 struct psi_stub_trigger {
 	int state;
@@ -36,6 +38,7 @@ struct psi_stub_trigger {
 	u64 last_total_ns;
 	atomic_t event;
 	wait_queue_head_t event_wait;
+	struct kref refcount;
 	struct list_head node;
 };
 
@@ -103,9 +106,20 @@ static void psi_stub_update_locked(u64 now)
 	last_update_ns = now;
 }
 
-static void psi_stub_eval_triggers_locked(u64 now)
+static void psi_stub_trigger_free(struct kref *kref)
+{
+	struct psi_stub_trigger *t =
+		container_of(kref, struct psi_stub_trigger, refcount);
+
+	kfree(t);
+}
+
+static int psi_stub_eval_triggers_locked(u64 now,
+					 struct psi_stub_trigger **to_wake,
+					 int max_wake)
 {
 	struct psi_stub_trigger *t;
+	int nr_wake = 0;
 
 	list_for_each_entry(t, &mem_triggers, node) {
 		u64 total = mem_total_ns[t->state];
@@ -127,19 +141,36 @@ static void psi_stub_eval_triggers_locked(u64 now)
 		if (t->win_growth_ns >= t->threshold_ns) {
 			if (!t->last_event_ns ||
 			    now - t->last_event_ns >= t->window_ns) {
+				if (nr_wake >= max_wake)
+					continue;
 				t->last_event_ns = now;
 				atomic_set(&t->event, 1);
-				wake_up_interruptible(&t->event_wait);
+				kref_get(&t->refcount);
+				to_wake[nr_wake++] = t;
 			}
 			t->win_start_ns = now;
 			t->win_growth_ns = 0;
 		}
 	}
+
+	return nr_wake;
+}
+
+static void psi_stub_wake_triggers(struct psi_stub_trigger **to_wake, int nr)
+{
+	int i;
+
+	for (i = 0; i < nr; i++) {
+		wake_up_interruptible(&to_wake[i]->event_wait);
+		kref_put(&to_wake[i]->refcount, psi_stub_trigger_free);
+	}
 }
 
 void psi_memstall_enter(unsigned long *flags)
 {
+	struct psi_stub_trigger *to_wake[PSI_STUB_WAKE_BATCH];
 	unsigned long irqflags;
+	int nr_wake;
 	u64 now;
 
 	*flags = current->flags & PF_MEMSTALL;
@@ -150,18 +181,23 @@ void psi_memstall_enter(unsigned long *flags)
 	now = sched_clock();
 	spin_lock_irqsave(&psi_stub_lock, irqflags);
 	psi_stub_update_locked(now);
-	psi_stub_eval_triggers_locked(now);
+	nr_wake = psi_stub_eval_triggers_locked(now, to_wake,
+						PSI_STUB_WAKE_BATCH);
 	active_stalls++;
 	if (active_stalls == 1)
 		some_start_ns = now;
 	else if (active_stalls == 2)
 		full_start_ns = now;
 	spin_unlock_irqrestore(&psi_stub_lock, irqflags);
+
+	psi_stub_wake_triggers(to_wake, nr_wake);
 }
 
 void psi_memstall_leave(unsigned long *flags)
 {
+	struct psi_stub_trigger *to_wake[PSI_STUB_WAKE_BATCH];
 	unsigned long irqflags;
+	int nr_wake;
 	u64 now;
 
 	if (*flags)
@@ -177,8 +213,11 @@ void psi_memstall_leave(unsigned long *flags)
 		full_start_ns = 0;
 	if (active_stalls == 0)
 		some_start_ns = 0;
-	psi_stub_eval_triggers_locked(now);
+	nr_wake = psi_stub_eval_triggers_locked(now, to_wake,
+						PSI_STUB_WAKE_BATCH);
 	spin_unlock_irqrestore(&psi_stub_lock, irqflags);
+
+	psi_stub_wake_triggers(to_wake, nr_wake);
 }
 
 static void psi_stub_print_line(struct seq_file *m, const char *name,
@@ -284,6 +323,7 @@ static ssize_t psi_stub_memory_write(struct file *file,
 	t->window_ns = (u64)window_us * NSEC_PER_USEC;
 	atomic_set(&t->event, 0);
 	init_waitqueue_head(&t->event_wait);
+	kref_init(&t->refcount);
 
 	spin_lock_irqsave(&psi_stub_lock, irqflags);
 	if (m->private) {
@@ -294,7 +334,7 @@ static ssize_t psi_stub_memory_write(struct file *file,
 	t->last_total_ns = mem_total_ns[state];
 	t->win_start_ns = sched_clock();
 	list_add_tail(&t->node, &mem_triggers);
-	m->private = t;
+	smp_store_release(&m->private, t);
 	spin_unlock_irqrestore(&psi_stub_lock, irqflags);
 
 	return nbytes;
@@ -303,7 +343,7 @@ static ssize_t psi_stub_memory_write(struct file *file,
 static __poll_t psi_stub_memory_poll(struct file *file, poll_table *wait)
 {
 	struct seq_file *m = file->private_data;
-	struct psi_stub_trigger *t = READ_ONCE(m->private);
+	struct psi_stub_trigger *t = smp_load_acquire(&m->private);
 
 	if (!t)
 		return DEFAULT_POLLMASK | EPOLLERR | EPOLLPRI;
@@ -330,7 +370,7 @@ static int psi_stub_memory_release(struct inode *inode, struct file *file)
 
 	if (t) {
 		wake_up_pollfree(&t->event_wait);
-		kfree(t);
+		kref_put(&t->refcount, psi_stub_trigger_free);
 	}
 
 	return single_release(inode, file);
