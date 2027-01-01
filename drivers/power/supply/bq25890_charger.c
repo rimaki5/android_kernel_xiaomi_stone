@@ -43,6 +43,7 @@
 #define SYV690_ID			1
 
 extern int msm_hsphy_dpdm_regulator_enable(struct regulator_dev *rdev);
+extern int force_fast_charge;
 extern int msm_hsphy_dpdm_regulator_disable(struct regulator_dev *rdev);
 extern int get_usb_onlie_state(void);
 
@@ -1269,7 +1270,7 @@ static int  bq25890_get_chg_type(struct bq25890_device *bq)
 	else if (type == BQ2589X_VBUS_USB_CDP)
 		real_type = POWER_SUPPLY_TYPE_USB_CDP;
 	else if (type == BQ2589X_VBUS_USB_DCP)
-		real_type = POWER_SUPPLY_TYPE_USB_PD;
+		real_type = force_fast_charge ? POWER_SUPPLY_TYPE_USB_PD : POWER_SUPPLY_TYPE_USB_DCP;
 	else if (type == BQ2589X_VBUS_NONSTAND || type == BQ2589X_VBUS_UNKNOWN)
 		real_type = POWER_SUPPLY_TYPE_USB_FLOAT;
 	else if (type == BQ2589X_VBUS_MAXC)
@@ -1307,10 +1308,10 @@ int get_quick_charge_type(struct bq25890_device *bq)
 	bq->real_type = get_usb_real_type(bq);
 	if(bq->real_type == POWER_SUPPLY_TYPE_USB_PD){
 		pd_auth = get_usbpd_verifed_state();
-		if(1 == pd_auth)
+		if (force_fast_charge || 1 == pd_auth)
 			return QUICK_CHARGE_TURBE;
 		else
-			return QUICK_CHARGE_TURBE;
+			return QUICK_CHARGE_FAST;
 	} else {
 		while (adapter_cap[i].adap_type != 0) {
 			if (bq->real_type == adapter_cap[i].adap_type) {
@@ -1384,12 +1385,13 @@ static int bq25890_usb_get_property(struct power_supply *psy,
 				val->intval = POWER_SUPPLY_USB_TYPE_CDP;
 				break;
 			case 0x03:
-				val->intval = POWER_SUPPLY_USB_TYPE_PD;
-				bq->pdactive = 1;
-				break;
 			case 0x04:
-				val->intval = POWER_SUPPLY_USB_TYPE_PD;
-				bq->pdactive = 1;
+				if (force_fast_charge) {
+					val->intval = POWER_SUPPLY_USB_TYPE_PD;
+					bq->pdactive = 1;
+				} else {
+					val->intval = POWER_SUPPLY_USB_TYPE_DCP;
+				}
 				break;
 			case 0x05:
 			case 0x06:

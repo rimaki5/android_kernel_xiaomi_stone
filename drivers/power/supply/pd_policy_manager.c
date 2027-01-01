@@ -830,6 +830,7 @@ static int  get_batt_temp_thermal_curr(struct usbpd_pm *pdpm)
 }
 
 extern int get_usbpd_verifed_state(void);
+extern int force_fast_charge;
 static int battery_sw_jeita(struct usbpd_pm *pdpm)
 {
     int jeita_curr = 0;
@@ -851,7 +852,7 @@ static int battery_sw_jeita(struct usbpd_pm *pdpm)
         else if (pdpm->bat_temp > CHG_BAT_TEMP_10 && pdpm->bat_temp <= CHG_BAT_TEMP_15)
             jeita_curr  =  CHG_BAT_CURR_3920MA;
         else if (pdpm->bat_temp > CHG_BAT_TEMP_15 && pdpm->bat_temp < CHG_BAT_TEMP_48) {
-            if(pd_auth) {
+            if (force_fast_charge || pd_auth) {
                 if( pdpm->sw.vbat_volt <= cycle_volt )
                     jeita_curr  =  CHG_BAT_CURR_6000MA;
                 else if ( pdpm->sw.vbat_volt > cycle_volt && pdpm->sw.vbat_volt <= 4440 )

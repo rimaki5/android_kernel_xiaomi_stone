@@ -223,4 +223,6 @@ enum battery_id{
 	UNKNOW_SUPPLIER,
 };
 
+extern int force_fast_charge;
+
 #endif

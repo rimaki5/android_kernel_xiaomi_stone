@@ -15,6 +15,8 @@
 #include <linux/iio/iio.h>
 #include <dt-bindings/iio/qti_power_supply_iio.h>
 #include <linux/iio/consumer.h>
+#include <linux/kobject.h>
+#include <linux/sysfs.h>
 #include "hq_charger_manager.h"
 
 
@@ -405,7 +407,7 @@ static int get_usb_charger_type(struct batt_chg *chg, int *type)
 	ret = power_supply_get_property(chg->usb_psy, POWER_SUPPLY_PROP_USB_TYPE, &val);
 	if (ret == 0) {
 		usb_type = val.intval;
-		if (usb_type == POWER_SUPPLY_TYPE_USB_DCP) {
+		if (force_fast_charge && usb_type == POWER_SUPPLY_TYPE_USB_DCP) {
 			usb_type = POWER_SUPPLY_TYPE_USB_PD;
 		}
 	}
@@ -495,7 +497,7 @@ static int batt_psy_get_prop(struct power_supply *psy,
 		rc = batt_get_battery_capacity(chg, &pval->intval);
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
-		if (chg->battery_temp < 480) {
+		if (force_fast_charge && chg->battery_temp < 480) {
 			pval->intval = 0;
 		} else {
 			pval->intval = chg->system_temp_level;
@@ -824,7 +826,7 @@ static int swchg_select_charging_current_limit(struct batt_chg *chg, int temp, i
 		ibat = min(chg->charge_limit_cur, chg->jeita_cur);
 		{
 			int therm_cur = chg->therm_cur;
-			if (chg->battery_temp < 480) {
+			if (force_fast_charge && chg->battery_temp < 480) {
 				therm_cur = thermal_mitigation[0];
 			}
 			if (therm_cur != 0)
@@ -857,7 +859,7 @@ static int swchg_select_charging_current_limit(struct batt_chg *chg, int temp, i
 			ibat = min(chg->charge_limit_cur, chg->jeita_cur);
 			{
 				int therm_cur = chg->therm_cur;
-			if (chg->battery_temp < 480) {
+			if (force_fast_charge && chg->battery_temp < 480) {
 				therm_cur = thermal_mitigation[0];
 			}
 			if (therm_cur != 0)
@@ -1376,8 +1378,43 @@ static struct platform_driver batt_chg_driver = {
 	.shutdown = batt_chg_shutdown,
 };
 
+int force_fast_charge = 1;
+EXPORT_SYMBOL(force_fast_charge);
+
+static ssize_t force_fast_charge_show(struct kobject *kobj,
+				      struct kobj_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", force_fast_charge);
+}
+
+static ssize_t force_fast_charge_store(struct kobject *kobj,
+				       struct kobj_attribute *attr,
+				       const char *buf, size_t count)
+{
+	int val;
+
+	if (kstrtoint(buf, 10, &val) || (val != 0 && val != 1))
+		return -EINVAL;
+
+	force_fast_charge = val;
+	return count;
+}
+
+static struct kobj_attribute force_fast_charge_attr =
+	__ATTR(force_fast_charge, 0664, force_fast_charge_show,
+	       force_fast_charge_store);
+
+static struct kobject *fast_charge_kobj;
+
 static int __init batt_chg_init(void)
 {
+	fast_charge_kobj = kobject_create_and_add("fast_charge", kernel_kobj);
+	if (fast_charge_kobj) {
+		if (sysfs_create_file(fast_charge_kobj, &force_fast_charge_attr.attr)) {
+			kobject_put(fast_charge_kobj);
+			fast_charge_kobj = NULL;
+		}
+	}
     platform_driver_register(&batt_chg_driver);
 	pr_err("batt_chg init end\n");
     return 0;
@@ -1386,6 +1423,11 @@ static int __init batt_chg_init(void)
 static void __exit batt_chg_exit(void)
 {
 	pr_err("batt_chg exit\n");
+	if (fast_charge_kobj) {
+		sysfs_remove_file(fast_charge_kobj, &force_fast_charge_attr.attr);
+		kobject_put(fast_charge_kobj);
+		fast_charge_kobj = NULL;
+	}
 	platform_driver_unregister(&batt_chg_driver);
 }
 
