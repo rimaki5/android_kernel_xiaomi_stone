@@ -17,6 +17,7 @@
 #include "cam_debug_util.h"
 #include "cam_context.h"
 #include "cam_subdev.h"
+#include <linux/quiet_logs.h>
 
 static struct cam_req_mgr_util_hdl_tbl *hdl_tbl;
 static DEFINE_SPINLOCK(hdl_tbl_lock);

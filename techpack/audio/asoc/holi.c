@@ -46,6 +46,7 @@
 #include "codecs/sia81xx/sipa_aux_dev_if.h"
 #include "codecs/sia81xx/sipa_common.h"
 #endif
+#include <linux/quiet_logs.h>
 
 #define DRV_NAME "holi-asoc-snd"
 #define __CHIPSET__ "HOLI "

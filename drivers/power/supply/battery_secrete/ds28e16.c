@@ -37,6 +37,8 @@
 #define ds_err	pr_err
 #define ds_log	pr_err
 
+#include <linux/quiet_logs.h>
+
 enum {
 	FIRST_SUPPLIER,
 	SECOND_SUPPLIER,

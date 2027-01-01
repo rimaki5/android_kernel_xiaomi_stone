@@ -26,8 +26,6 @@
 #include "ln8000_charger.h"
 #include <linux/power/charger-manager.h>
 
-#include <linux/quiet_logs.h>
-
 extern void power_supply_unregister(struct power_supply *psy);
 extern void gpiod_put(struct gpio_desc *desc);
 extern struct gpio_desc *__must_check gpiod_get(struct device *dev, const char *con_id,
@@ -68,6 +66,8 @@ do {                                            \
 	else                                                                    \
 		printk(KERN_DEBUG "ln8000-slave: %s: " fmt, __func__, ##__VA_ARGS__); \
 } while (0);
+
+#include <linux/quiet_logs.h>
 
 #define LN8000_REG_PRINT(reg_addr, val)                         \
 do {                                                            \
@@ -1300,7 +1300,7 @@ static int ln8000_irq_init(struct ln8000_info *info)
 	if (info->pdata->irq_gpio) {
 		info->client->irq = gpiod_to_irq(pdata->irq_gpio);
 		if (info->client->irq < 0) {
-			ln_err("fail to get irq from gpio(irq_gpio=%p)\n", pdata->irq_gpio)
+			ln_err("fail to get irq from gpio(irq_gpio=%p)\n", pdata->irq_gpio);
 			info->client->irq = 0;
 			return -EINVAL;
 		}

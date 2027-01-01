@@ -1994,8 +1994,12 @@ static int snd_soc_instantiate_card(struct snd_soc_card *card)
 		ret = soc_init_dai_link(card, dai_link);
 		if (ret) {
 		#ifndef CONFIG_SND_SOC_SIPA
-			dev_err(card->dev, "ASoC: failed to init link %s: %d\n",
-				dai_link->name, ret);
+			if (ret == -EPROBE_DEFER)
+				dev_dbg(card->dev, "ASoC: failed to init link %s: %d\n",
+					dai_link->name, ret);
+			else
+				dev_err(card->dev, "ASoC: failed to init link %s: %d\n",
+					dai_link->name, ret);
 		#endif
 			mutex_unlock(&client_mutex);
 			return ret;

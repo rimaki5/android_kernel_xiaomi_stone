@@ -1,4 +1,5 @@
 #include "xiaomi_touch.h"
+#include <linux/quiet_logs.h>
 
 static struct xiaomi_touch_pdata *touch_pdata;
 

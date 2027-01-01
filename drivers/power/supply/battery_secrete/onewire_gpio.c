@@ -27,6 +27,8 @@
 #define ow_err	pr_debug
 #define ow_log	pr_err
 
+#include <linux/quiet_logs.h>
+
 #define DRV_STRENGTH_16MA		(0x7 << 6)
 #define DRV_STRENGTH_4MA		(0x1 << 6)
 #define GPIO_ENABLE			(0x1 << 12)

@@ -11,6 +11,7 @@
 #include <linux/regulator/consumer.h>
 #include <asoc/msm-cdc-supply.h>
 #include <sound/soc.h>
+#include <linux/quiet_logs.h>
 
 #define CODEC_DT_MAX_PROP_SIZE 40
 

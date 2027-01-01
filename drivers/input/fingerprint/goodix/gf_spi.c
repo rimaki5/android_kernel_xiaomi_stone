@@ -26,6 +26,7 @@
 #include <linux/uaccess.h>
 #include <net/netlink.h>
 #include <net/sock.h>
+#include <linux/quiet_logs.h>
 
 static struct gf_dev {
 	dev_t devt;

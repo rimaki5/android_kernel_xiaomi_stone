@@ -37,6 +37,7 @@
 #endif
 
 #include "peripheral-loader.h"
+#include <linux/quiet_logs.h>
 
 #define PIL_TZ_AVG_BW  0
 #define PIL_TZ_PEAK_BW UINT_MAX

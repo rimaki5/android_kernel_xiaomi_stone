@@ -29,6 +29,8 @@
 #define ds_err	pr_err
 #define ds_log	pr_err
 
+#include <linux/quiet_logs.h>
+
 enum {
 	FIRST_SUPPLIER,
 	SECOND_SUPPLIER,
@@ -331,13 +333,13 @@ static 	int slg_remove(struct platform_device *pdev)
 
 static int slg_init(void)
 {
-	printk("slg_init \n");
+	pr_err("slg_init \n");
 	return platform_driver_register(&slg_driver);
 }
 
 static void slg_exit(void)
 {
-	printk("slg_exit \n");
+	pr_err("slg_exit \n");
 	platform_driver_unregister(&slg_driver);
 	return;
 }

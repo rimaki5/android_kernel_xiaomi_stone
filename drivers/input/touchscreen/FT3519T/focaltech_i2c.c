@@ -35,6 +35,7 @@
 * Included header files
 *****************************************************************************/
 #include "focaltech_core.h"
+#include <linux/quiet_logs.h>
 
 /*****************************************************************************
 * Private constant and macro definitions using #define
@@ -138,7 +139,7 @@ int fts_write(u8 *writebuf, u32 writelen)
 			break;
 	}
 	if (ret < 0)
-		pr_err_ratelimited("[FTS_TS/E]%s:i2c_transfer(write) fail,ret:%d\n", __func__, ret);
+		pr_err("[FTS_TS/E]%s:i2c_transfer(write) fail,ret:%d\n", __func__, ret);
 	mutex_unlock(&ts_data->bus_lock);
 	return ret;
 }

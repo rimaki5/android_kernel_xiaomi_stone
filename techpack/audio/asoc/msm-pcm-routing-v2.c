@@ -74,6 +74,7 @@
 #include "msm-qti-pp-config.h"
 #include "msm-dolby-dap-config.h"
 #include "msm-ds2-dap-config.h"
+#include <linux/quiet_logs.h>
 
 #define DRV_NAME "msm-pcm-routing-v2"
 

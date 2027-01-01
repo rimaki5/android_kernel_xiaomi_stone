@@ -27,6 +27,7 @@
 #include "wcd937x.h"
 #include "internal.h"
 #include "asoc/bolero-slave-internal.h"
+#include <linux/quiet_logs.h>
 
 #define WCD937X_VARIANT_ENTRY_SIZE 32
 

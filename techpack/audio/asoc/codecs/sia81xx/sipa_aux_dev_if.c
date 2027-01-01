@@ -23,6 +23,7 @@
 #include <sound/soc.h>
 
 #include "sia91xx_common.h"
+#include <linux/quiet_logs.h>
 
 unsigned int soc_sia81xx_get_aux_num(
 	struct platform_device *pdev)

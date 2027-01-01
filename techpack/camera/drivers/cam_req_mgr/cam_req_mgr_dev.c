@@ -29,6 +29,7 @@
 #include "cam_common_util.h"
 #include "cam_compat.h"
 #include "cam_cpas_hw.h"
+#include <linux/quiet_logs.h>
 
 #define CAM_REQ_MGR_EVENT_MAX 240
 

@@ -45,6 +45,7 @@ extern int dsi_bridge_interface_enable(int timeout);
 #endif
 #ifdef CONFIG_HQ_SYSFS_SUPPORT
 #include <linux/hqsysfs.h>
+#include <linux/quiet_logs.h>
 #endif
 
 #define CONFIG_FPC_COMPAT 1

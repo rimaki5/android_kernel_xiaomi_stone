@@ -507,6 +507,9 @@ static int batt_psy_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		rc = batt_get_battery_volt_uV(chg, &pval->intval);
 		break;
+	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
+		pval->intval = chg->charge_voltage_max;
+		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
 		rc = batt_get_battery_current_uA(chg, &pval->intval);
 		pval->intval = pval->intval/1000;
@@ -516,6 +519,11 @@ static int batt_psy_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
 		rc = batt_get_battery_constant_current_max(chg, &pval->intval);
+		break;
+	case POWER_SUPPLY_PROP_CHARGE_TERM_CURRENT:
+		if (!chg->sw_psy || power_supply_get_property(chg->sw_psy,
+				POWER_SUPPLY_PROP_CHARGE_TERM_CURRENT, pval))
+			pval->intval = chg->batt_iterm;
 		break;
 	case POWER_SUPPLY_PROP_TEMP:
 		rc =  batt_get_battery_temp(chg, &pval->intval);
@@ -544,6 +552,7 @@ static int batt_psy_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
 	case POWER_SUPPLY_PROP_CHARGE_TYPE:
+	case POWER_SUPPLY_PROP_TIME_TO_EMPTY_NOW:
 		rc = -ENODATA;
 		break;
 	default:

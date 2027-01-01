@@ -57,6 +57,7 @@
 #define FTS_SUSPEND_LEVEL 1	 /* Early-suspend level */
 #endif
 #include "focaltech_core.h"
+#include <linux/quiet_logs.h>
 #include <linux/string.h>
 /*sunstone-T code for HQ-248877 by zenghui at 2022/11/28 start */
 #if defined(FTS_USB_DETECT_CALLBACK)

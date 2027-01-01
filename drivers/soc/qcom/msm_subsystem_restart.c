@@ -36,6 +36,7 @@
 #include <trace/events/trace_msm_ssr_event.h>
 
 #include "peripheral-loader.h"
+#include <linux/quiet_logs.h>
 
 #define DISABLE_SSR 0x9889deed
 /* If set to 0x9889deed, call to subsystem_restart_dev() returns immediately */

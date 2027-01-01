@@ -21,6 +21,7 @@
 #include <linux/atomic.h>
 #include <soc/qcom/ramdump.h>
 #include <linux/of.h>
+#include <linux/quiet_logs.h>
 
 
 #define RAMDUMP_NUM_DEVICES	256

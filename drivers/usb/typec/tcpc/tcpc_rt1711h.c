@@ -36,6 +36,7 @@
 
 #ifdef CONFIG_RT_REGMAP
 #include "inc/rt-regmap.h"
+#include <linux/quiet_logs.h>
 #endif /* CONFIG_RT_REGMAP */
 
 #define RT1711H_DRV_VERSION	"2.0.7_G"
